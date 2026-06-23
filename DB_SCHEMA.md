@@ -1,0 +1,501 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.profiles (
+  id uuid NOT NULL,
+  full_name text,
+  phone text UNIQUE,
+  role text DEFAULT 'client'::text CHECK (role = ANY (ARRAY['client'::text, 'tasker'::text, 'both'::text])),
+  profile_image text,
+  is_verified boolean DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  bio text,
+  avg_rating numeric DEFAULT 0.00,
+  total_reviews integer DEFAULT 0,
+  total_tasks_posted integer DEFAULT 0,
+  total_tasks_done integer DEFAULT 0,
+  address text,
+  city text,
+  state text,
+  zip_code text,
+  country_code character DEFAULT 'PK'::bpchar,
+  is_online boolean DEFAULT false,
+  last_seen_at timestamp with time zone,
+  push_notifications boolean DEFAULT true,
+  promo_notifications boolean DEFAULT true,
+  referral_code text UNIQUE,
+  referred_by uuid,
+  updated_at timestamp with time zone DEFAULT now(),
+  v_status USER-DEFINED DEFAULT 'unverified'::verification_status,
+  account_status USER-DEFINED NOT NULL DEFAULT 'active'::account_status_type,
+  suspended_reason text,
+  suspended_at timestamp with time zone,
+  suspended_by uuid,
+  CONSTRAINT profiles_pkey PRIMARY KEY (id),
+  CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id),
+  CONSTRAINT profiles_referred_by_fkey FOREIGN KEY (referred_by) REFERENCES public.profiles(id),
+  CONSTRAINT profiles_suspended_by_fkey FOREIGN KEY (suspended_by) REFERENCES public.admin_users(id)
+);
+CREATE TABLE public.spatial_ref_sys (
+  srid integer NOT NULL CHECK (srid > 0 AND srid <= 998999),
+  auth_name character varying,
+  auth_srid integer,
+  srtext character varying,
+  proj4text character varying,
+  CONSTRAINT spatial_ref_sys_pkey PRIMARY KEY (srid)
+);
+CREATE TABLE public.categories (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  name text NOT NULL UNIQUE,
+  icon_name text,
+  color_hex text,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT categories_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.tasks (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  client_id uuid NOT NULL,
+  category_id uuid,
+  title text NOT NULL,
+  description text,
+  status USER-DEFINED NOT NULL DEFAULT 'open'::task_status,
+  urgency USER-DEFINED NOT NULL DEFAULT 'flexible'::task_urgency,
+  budget_amount numeric NOT NULL CHECK (budget_amount >= 0::numeric),
+  currency character NOT NULL DEFAULT 'PKR'::bpchar,
+  final_amount numeric,
+  address text,
+  city text,
+  latitude double precision,
+  longitude double precision,
+  is_flexible_schedule boolean NOT NULL DEFAULT true,
+  scheduled_at timestamp with time zone,
+  estimated_duration USER-DEFINED,
+  requires_tools boolean NOT NULL DEFAULT false,
+  tools_needed text,
+  other_category text,
+  is_active boolean NOT NULL DEFAULT true,
+  view_count integer NOT NULL DEFAULT 0,
+  offer_count integer NOT NULL DEFAULT 0,
+  expires_at timestamp with time zone,
+  started_at timestamp with time zone,
+  completed_at timestamp with time zone,
+  cancelled_at timestamp with time zone,
+  cancellation_reason text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  assigned_tasker_id uuid,
+  payment_status text NOT NULL DEFAULT 'UNPAID'::text CHECK (payment_status = ANY (ARRAY['UNPAID'::text, 'HELD'::text, 'RELEASED'::text, 'REFUNDED'::text])),
+  escrow_amount numeric NOT NULL DEFAULT 0,
+  visibility text NOT NULL DEFAULT 'public'::text CHECK (visibility = ANY (ARRAY['public'::text, 'private'::text])),
+  private_tasker_id uuid,
+  CONSTRAINT tasks_pkey PRIMARY KEY (id),
+  CONSTRAINT tasks_private_tasker_id_fkey FOREIGN KEY (private_tasker_id) REFERENCES public.profiles(id),
+  CONSTRAINT tasks_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.profiles(id),
+  CONSTRAINT tasks_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id),
+  CONSTRAINT tasks_assigned_tasker_id_fkey FOREIGN KEY (assigned_tasker_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.task_media (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  task_id uuid NOT NULL,
+  url text NOT NULL,
+  media_type text NOT NULL DEFAULT 'image'::text CHECK (media_type = ANY (ARRAY['image'::text, 'video'::text])),
+  sort_order integer NOT NULL DEFAULT 0,
+  file_size_bytes integer,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT task_media_pkey PRIMARY KEY (id),
+  CONSTRAINT task_media_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id)
+);
+CREATE TABLE public.task_offers (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  task_id uuid NOT NULL,
+  tasker_id uuid NOT NULL,
+  offer_amount numeric NOT NULL CHECK (offer_amount >= 0::numeric),
+  message text,
+  status USER-DEFINED NOT NULL DEFAULT 'pending'::offer_status,
+  expires_at timestamp with time zone,
+  responded_at timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT task_offers_pkey PRIMARY KEY (id),
+  CONSTRAINT task_offers_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id),
+  CONSTRAINT task_offers_tasker_id_fkey FOREIGN KEY (tasker_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.bookmarks (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL,
+  task_id uuid NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT bookmarks_pkey PRIMARY KEY (id),
+  CONSTRAINT bookmarks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT bookmarks_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id)
+);
+CREATE TABLE public.wallets (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL UNIQUE,
+  balance numeric NOT NULL DEFAULT 0.00 CHECK (balance >= 0::numeric),
+  total_earned numeric NOT NULL DEFAULT 0.00,
+  total_spent numeric NOT NULL DEFAULT 0.00,
+  total_withdrawn numeric NOT NULL DEFAULT 0.00,
+  total_topped_up numeric NOT NULL DEFAULT 0.00,
+  is_frozen boolean NOT NULL DEFAULT false,
+  currency character NOT NULL DEFAULT 'PKR'::bpchar,
+  updated_at timestamp with time zone DEFAULT now(),
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT wallets_pkey PRIMARY KEY (id),
+  CONSTRAINT wallets_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.payment_methods (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL,
+  type USER-DEFINED NOT NULL,
+  display_name text NOT NULL,
+  masked_number text,
+  card_holder_name text,
+  expiry_month character,
+  expiry_year character,
+  card_brand USER-DEFINED,
+  bank_name text,
+  account_number_hash text,
+  is_default boolean NOT NULL DEFAULT false,
+  is_verified boolean NOT NULL DEFAULT false,
+  gateway_token jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT payment_methods_pkey PRIMARY KEY (id),
+  CONSTRAINT payment_methods_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.wallet_transactions (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  wallet_id uuid NOT NULL,
+  task_id uuid,
+  payment_method_id uuid,
+  type USER-DEFINED NOT NULL,
+  amount numeric NOT NULL,
+  balance_before numeric NOT NULL,
+  balance_after numeric NOT NULL,
+  status USER-DEFINED NOT NULL DEFAULT 'pending'::txn_status,
+  reference_id text UNIQUE,
+  gateway_ref text,
+  gateway USER-DEFINED,
+  description text,
+  metadata jsonb,
+  completed_at timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT wallet_transactions_pkey PRIMARY KEY (id),
+  CONSTRAINT wallet_transactions_wallet_id_fkey FOREIGN KEY (wallet_id) REFERENCES public.wallets(id),
+  CONSTRAINT wallet_transactions_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id),
+  CONSTRAINT wallet_transactions_payment_method_id_fkey FOREIGN KEY (payment_method_id) REFERENCES public.payment_methods(id)
+);
+CREATE TABLE public.conversations (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  task_id uuid NOT NULL,
+  client_id uuid NOT NULL,
+  tasker_id uuid NOT NULL,
+  task_offer_id uuid,
+  last_message_at timestamp with time zone,
+  last_message_preview text,
+  client_unread_count integer NOT NULL DEFAULT 0,
+  tasker_unread_count integer NOT NULL DEFAULT 0,
+  client_archived boolean NOT NULL DEFAULT false,
+  tasker_archived boolean NOT NULL DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT conversations_pkey PRIMARY KEY (id),
+  CONSTRAINT conversations_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id),
+  CONSTRAINT conversations_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.profiles(id),
+  CONSTRAINT conversations_tasker_id_fkey FOREIGN KEY (tasker_id) REFERENCES public.profiles(id),
+  CONSTRAINT conversations_task_offer_id_fkey FOREIGN KEY (task_offer_id) REFERENCES public.task_offers(id)
+);
+CREATE TABLE public.messages (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  conversation_id uuid NOT NULL,
+  sender_id uuid NOT NULL,
+  content text,
+  message_type USER-DEFINED NOT NULL DEFAULT 'text'::msg_type,
+  media_url text,
+  is_read boolean NOT NULL DEFAULT false,
+  read_at timestamp with time zone,
+  is_deleted boolean NOT NULL DEFAULT false,
+  metadata jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT messages_pkey PRIMARY KEY (id),
+  CONSTRAINT messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES public.profiles(id),
+  CONSTRAINT messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.conversations(id)
+);
+CREATE TABLE public.notifications (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL,
+  actor_id uuid,
+  type USER-DEFINED NOT NULL,
+  title text NOT NULL,
+  body text,
+  data jsonb,
+  deep_link text,
+  is_read boolean NOT NULL DEFAULT false,
+  read_at timestamp with time zone,
+  sent_at timestamp with time zone DEFAULT now(),
+  created_at timestamp with time zone DEFAULT now(),
+  is_deleted boolean NOT NULL DEFAULT false,
+  deleted_at timestamp with time zone,
+  CONSTRAINT notifications_pkey PRIMARY KEY (id),
+  CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT notifications_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.reviews (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  task_id uuid NOT NULL,
+  reviewer_id uuid NOT NULL,
+  reviewee_id uuid NOT NULL,
+  reviewer_role USER-DEFINED NOT NULL,
+  rating integer NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  comment text,
+  tags jsonb,
+  is_public boolean NOT NULL DEFAULT true,
+  is_flagged boolean NOT NULL DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  deleted_at timestamp with time zone,
+  flagged_by uuid,
+  flagged_reason text,
+  CONSTRAINT reviews_pkey PRIMARY KEY (id),
+  CONSTRAINT reviews_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id),
+  CONSTRAINT reviews_reviewer_id_fkey FOREIGN KEY (reviewer_id) REFERENCES public.profiles(id),
+  CONSTRAINT reviews_reviewee_id_fkey FOREIGN KEY (reviewee_id) REFERENCES public.profiles(id),
+  CONSTRAINT reviews_flagged_by_fkey FOREIGN KEY (flagged_by) REFERENCES public.admin_users(id)
+);
+CREATE TABLE public.saved_locations (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL,
+  label USER-DEFINED NOT NULL DEFAULT 'Home'::location_label,
+  custom_label text,
+  address text NOT NULL,
+  city text,
+  state text,
+  country text DEFAULT 'Pakistan'::text,
+  zip_code text,
+  latitude double precision,
+  longitude double precision,
+  is_default boolean NOT NULL DEFAULT false,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT saved_locations_pkey PRIMARY KEY (id),
+  CONSTRAINT saved_locations_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.social_accounts (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL,
+  provider USER-DEFINED NOT NULL,
+  provider_user_id text NOT NULL,
+  provider_email text,
+  is_connected boolean NOT NULL DEFAULT true,
+  provider_data jsonb,
+  connected_at timestamp with time zone DEFAULT now(),
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT social_accounts_pkey PRIMARY KEY (id),
+  CONSTRAINT social_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.blocked_users (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  blocker_id uuid NOT NULL,
+  blocked_id uuid NOT NULL,
+  reason text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT blocked_users_pkey PRIMARY KEY (id),
+  CONSTRAINT blocked_users_blocker_id_fkey FOREIGN KEY (blocker_id) REFERENCES public.profiles(id),
+  CONSTRAINT blocked_users_blocked_id_fkey FOREIGN KEY (blocked_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.referrals (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  referrer_id uuid NOT NULL,
+  referee_id uuid NOT NULL UNIQUE,
+  code text NOT NULL UNIQUE,
+  status USER-DEFINED NOT NULL DEFAULT 'pending'::referral_status,
+  reward_amount numeric DEFAULT 0.00,
+  completed_at timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT referrals_pkey PRIMARY KEY (id),
+  CONSTRAINT referrals_referrer_id_fkey FOREIGN KEY (referrer_id) REFERENCES public.profiles(id),
+  CONSTRAINT referrals_referee_id_fkey FOREIGN KEY (referee_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.promotions (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  title text NOT NULL,
+  subtitle text,
+  tag text,
+  category text,
+  promo_type USER-DEFINED NOT NULL DEFAULT 'trending'::promo_type,
+  discount_percentage numeric CHECK (discount_percentage >= 0::numeric AND discount_percentage <= 100::numeric),
+  gradient_start text,
+  gradient_end text,
+  is_active boolean NOT NULL DEFAULT true,
+  starts_at timestamp with time zone,
+  expires_at timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT promotions_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.support_tickets (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL,
+  subject text NOT NULL,
+  status USER-DEFINED NOT NULL DEFAULT 'open'::ticket_status,
+  priority USER-DEFINED NOT NULL DEFAULT 'medium'::ticket_priority,
+  resolved_at timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  assigned_to uuid,
+  CONSTRAINT support_tickets_pkey PRIMARY KEY (id),
+  CONSTRAINT support_tickets_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT support_tickets_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.admin_users(id)
+);
+CREATE TABLE public.support_messages (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  ticket_id uuid NOT NULL,
+  sender_id uuid,
+  is_agent boolean NOT NULL DEFAULT false,
+  content text NOT NULL,
+  media_url text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT support_messages_pkey PRIMARY KEY (id),
+  CONSTRAINT support_messages_ticket_id_fkey FOREIGN KEY (ticket_id) REFERENCES public.support_tickets(id),
+  CONSTRAINT support_messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.faqs (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  question text NOT NULL,
+  answer text NOT NULL,
+  category text,
+  sort_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT faqs_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.user_documents (
+  id uuid NOT NULL DEFAULT uuid_generate_v4(),
+  user_id uuid NOT NULL UNIQUE,
+  full_name_cnic text NOT NULL,
+  cnic_number text NOT NULL UNIQUE,
+  issue_date date NOT NULL,
+  expiry_date date NOT NULL,
+  cnic_front_url text,
+  face_selfie_url text,
+  rejection_reason text,
+  submitted_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  cnic_back_url text,
+  CONSTRAINT user_documents_pkey PRIMARY KEY (id),
+  CONSTRAINT user_documents_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.app_config (
+  id integer NOT NULL DEFAULT nextval('app_config_id_seq'::regclass),
+  latest_version text NOT NULL,
+  force_update boolean DEFAULT false,
+  update_url text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  min_supported_version text,
+  maintenance_mode boolean DEFAULT false,
+  CONSTRAINT app_config_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.withdrawal_requests (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  wallet_id uuid NOT NULL,
+  amount numeric NOT NULL CHECK (amount > 0::numeric),
+  status text NOT NULL DEFAULT 'PENDING'::text CHECK (status = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])),
+  admin_notes text,
+  reference_id text UNIQUE,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  processed_at timestamp with time zone,
+  CONSTRAINT withdrawal_requests_pkey PRIMARY KEY (id),
+  CONSTRAINT withdrawal_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id),
+  CONSTRAINT withdrawal_requests_wallet_id_fkey FOREIGN KEY (wallet_id) REFERENCES public.wallets(id)
+);
+CREATE TABLE public.ai_knowledge (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  category text NOT NULL,
+  content text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT ai_knowledge_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.ai_chat_messages (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  role text NOT NULL,
+  content text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT ai_chat_messages_pkey PRIMARY KEY (id),
+  CONSTRAINT ai_chat_messages_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id)
+);
+CREATE TABLE public.client_contacts (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  client_id uuid NOT NULL,
+  tasker_id uuid NOT NULL,
+  source_task_id uuid NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT client_contacts_pkey PRIMARY KEY (id),
+  CONSTRAINT client_contacts_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.profiles(id),
+  CONSTRAINT client_contacts_tasker_id_fkey FOREIGN KEY (tasker_id) REFERENCES public.profiles(id),
+  CONSTRAINT client_contacts_source_task_id_fkey FOREIGN KEY (source_task_id) REFERENCES public.tasks(id)
+);
+CREATE TABLE public.admin_users (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  auth_user_id uuid NOT NULL UNIQUE,
+  full_name text NOT NULL,
+  email text NOT NULL UNIQUE,
+  role USER-DEFINED NOT NULL DEFAULT 'viewer'::admin_role,
+  is_active boolean NOT NULL DEFAULT true,
+  last_login_at timestamp with time zone,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT admin_users_pkey PRIMARY KEY (id),
+  CONSTRAINT admin_users_auth_user_id_fkey FOREIGN KEY (auth_user_id) REFERENCES auth.users(id)
+);
+CREATE TABLE public.admin_audit_log (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  admin_id uuid NOT NULL,
+  action text NOT NULL,
+  target_table text NOT NULL,
+  target_id uuid,
+  before_data jsonb,
+  after_data jsonb,
+  notes text,
+  ip_address text,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT admin_audit_log_pkey PRIMARY KEY (id),
+  CONSTRAINT admin_audit_log_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admin_users(id)
+);
+CREATE TABLE public.task_reports (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  task_id uuid NOT NULL,
+  reporter_id uuid NOT NULL,
+  reason text NOT NULL,
+  details text,
+  status USER-DEFINED NOT NULL DEFAULT 'open'::task_report_status,
+  reviewed_by uuid,
+  reviewed_at timestamp with time zone,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT task_reports_pkey PRIMARY KEY (id),
+  CONSTRAINT task_reports_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id),
+  CONSTRAINT task_reports_reporter_id_fkey FOREIGN KEY (reporter_id) REFERENCES public.profiles(id),
+  CONSTRAINT task_reports_reviewed_by_fkey FOREIGN KEY (reviewed_by) REFERENCES public.admin_users(id)
+);
+CREATE TABLE public.conversation_flags (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  conversation_id uuid NOT NULL,
+  flagged_by uuid NOT NULL,
+  note text,
+  is_resolved boolean NOT NULL DEFAULT false,
+  resolved_by uuid,
+  resolved_at timestamp with time zone,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT conversation_flags_pkey PRIMARY KEY (id),
+  CONSTRAINT conversation_flags_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.conversations(id),
+  CONSTRAINT conversation_flags_flagged_by_fkey FOREIGN KEY (flagged_by) REFERENCES public.admin_users(id),
+  CONSTRAINT conversation_flags_resolved_by_fkey FOREIGN KEY (resolved_by) REFERENCES public.admin_users(id)
+);
