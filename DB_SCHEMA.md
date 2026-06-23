@@ -17,7 +17,7 @@ CREATE TABLE public.profiles (
   address text,
   city text,
   state text,
-  zip_code text, 
+  zip_code text,
   country_code character DEFAULT 'PK'::bpchar,
   is_online boolean DEFAULT false,
   last_seen_at timestamp with time zone,
