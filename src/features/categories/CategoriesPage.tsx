@@ -158,7 +158,7 @@ export function CategoriesPage() {
         onConfirm={confirmDeactivate}
         loading={upsert.isPending}
       >
-        <div className="flex items-start gap-2 rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+        <div className="flex items-start gap-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-sm text-amber-700 dark:text-amber-400">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <p>This category is still in use. Users with open tasks in this category won't be affected, but new tasks cannot use it.</p>
         </div>

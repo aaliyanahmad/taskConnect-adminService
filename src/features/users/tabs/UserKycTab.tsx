@@ -46,7 +46,7 @@ export function UserKycTab({ user }: { user: UserDetail }) {
           <h4 className="font-semibold">KYC Document</h4>
           <StatusBadge status={user.v_status} />
           {isExpired && (
-            <span className="flex items-center gap-1 text-xs font-medium text-red-600">
+            <span className="flex items-center gap-1 text-xs font-medium text-red-600 dark:text-red-400">
               <AlertTriangle className="h-3 w-3" /> CNIC Expired
             </span>
           )}
@@ -60,13 +60,13 @@ export function UserKycTab({ user }: { user: UserDetail }) {
           </div>
           <div>
             <p className="text-muted-foreground">Expiry Date</p>
-            <p className={`flex items-center gap-1 ${isExpired ? "text-red-600 font-medium" : ""}`}>
+            <p className={`flex items-center gap-1 ${isExpired ? "text-red-600 dark:text-red-400 font-medium" : ""}`}>
               <Calendar className="h-3 w-3" />{format(parseISO(kyc.expiry_date), "MMM d, yyyy")}
             </p>
           </div>
         </div>
         {kyc.rejection_reason && (
-          <div className="mt-3 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+          <div className="mt-3 rounded-md bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-400">
             <p className="font-medium">Rejection Reason:</p>
             <p>{kyc.rejection_reason}</p>
           </div>

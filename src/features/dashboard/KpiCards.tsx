@@ -35,6 +35,7 @@ export function KpiCards({ stats, loading }: KpiCardsProps) {
         icon={Users}
         delta={usersDelta}
         deltaLabel={`${stats.new_users_today} today`}
+        glass
       />
       <div
         className="cursor-pointer"
@@ -46,6 +47,7 @@ export function KpiCards({ stats, loading }: KpiCardsProps) {
           icon={ShieldCheck}
           deltaLabel={`${stats.pending_kyc} pending`}
           className="hover:ring-2 hover:ring-primary/20 transition-shadow"
+          glass
         />
       </div>
       <StatCard
@@ -54,6 +56,7 @@ export function KpiCards({ stats, loading }: KpiCardsProps) {
         icon={ClipboardList}
         delta={tasksDelta}
         deltaLabel="vs prev period"
+        glass
       />
       <StatCard
         label="GMV"
@@ -61,6 +64,7 @@ export function KpiCards({ stats, loading }: KpiCardsProps) {
         icon={Banknote}
         delta={gmvDelta}
         deltaLabel={`${formatCurrency(stats.total_escrowed)} held`}
+        glass
       />
       <div
         className="cursor-pointer"
@@ -72,6 +76,7 @@ export function KpiCards({ stats, loading }: KpiCardsProps) {
           icon={ArrowDownToLine}
           deltaLabel={formatCurrency(stats.pending_withdrawals_amount)}
           className="hover:ring-2 hover:ring-primary/20 transition-shadow"
+          glass
         />
       </div>
       <StatCard
@@ -79,6 +84,7 @@ export function KpiCards({ stats, loading }: KpiCardsProps) {
         value={stats.open_tickets.toString()}
         icon={Headphones}
         deltaLabel={`${stats.tickets_high} high priority`}
+        glass
       />
     </div>
   );

@@ -42,7 +42,7 @@ export function TransactionsPage() {
     { accessorKey: "type", header: "Type", cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
     { accessorKey: "amount", header: "Amount", cell: ({ row }) => {
       const isCredit = row.original.amount > 0;
-      return <span className={`text-sm font-medium ${isCredit ? "text-green-600" : "text-red-600"}`}>{isCredit ? "+" : ""}{formatCurrency(row.original.amount)}</span>;
+      return <span className={`text-sm font-medium ${isCredit ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{isCredit ? "+" : ""}{formatCurrency(row.original.amount)}</span>;
     }},
     { accessorKey: "balance_before", header: "Before", cell: ({ getValue }) => <span className="text-sm text-muted-foreground">{formatCurrency(getValue() as number)}</span> },
     { accessorKey: "balance_after", header: "After", cell: ({ getValue }) => <span className="text-sm">{formatCurrency(getValue() as number)}</span> },
@@ -68,7 +68,7 @@ export function TransactionsPage() {
 
       {/* Discrepancy warning */}
       {discrepancy.data != null && discrepancy.data > 0 && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="flex items-center gap-2 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-400">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span><strong>{discrepancy.data} ledger discrepancies</strong> detected — transactions where balance_after - balance_before does not equal amount. Investigate immediately.</span>
         </div>

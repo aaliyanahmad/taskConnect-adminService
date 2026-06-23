@@ -72,18 +72,18 @@ export function TaskerPerformance({ dateRange }: { dateRange: DateRange }) {
 
       {/* Risk Indicators */}
       {data.risk_indicators.length > 0 && (
-        <div className="rounded-xl border border-red-200 bg-red-50/30 p-4">
+        <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30/30 p-4">
           <h3 className="text-sm font-semibold flex items-center gap-2 mb-3"><AlertTriangle className="h-4 w-4 text-red-500" /> Risk Indicators</h3>
           <div className="overflow-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b"><th className="text-left p-2">Tasker</th><th className="text-right p-2">Rating</th><th className="text-right p-2">Reviews</th><th className="text-right p-2">Cancellations</th><th className="text-right p-2">Rejections</th><th className="p-2">Status</th></tr></thead>
               <tbody>{data.risk_indicators.map((t) => (
-                <tr key={t.id} className="border-b last:border-0 cursor-pointer hover:bg-red-50" onClick={() => navigate(`/users/${t.id}`)}>
+                <tr key={t.id} className="border-b last:border-0 cursor-pointer hover:bg-red-50 dark:bg-red-950/30" onClick={() => navigate(`/users/${t.id}`)}>
                   <td className="p-2 flex items-center gap-2"><Avatar className="h-6 w-6">{t.profile_image && <AvatarImage src={t.profile_image} />}<AvatarFallback className="text-[10px]">{getInitials(t.full_name)}</AvatarFallback></Avatar>{t.full_name}</td>
                   <td className="p-2 text-right"><span className="flex items-center justify-end gap-0.5"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{Number(t.avg_rating).toFixed(1)}</span></td>
                   <td className="p-2 text-right">{t.total_reviews}</td>
-                  <td className="p-2 text-right text-red-600 font-medium">{t.cancellations}</td>
-                  <td className="p-2 text-right text-red-600">{t.rejections}</td>
+                  <td className="p-2 text-right text-red-600 dark:text-red-400 font-medium">{t.cancellations}</td>
+                  <td className="p-2 text-right text-red-600 dark:text-red-400">{t.rejections}</td>
                   <td className="p-2"><StatusBadge status={t.account_status} /></td>
                 </tr>
               ))}</tbody>

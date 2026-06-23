@@ -56,7 +56,7 @@ export function TaskDetailPage() {
               <StatusBadge status={task.status} />
               <StatusBadge status={task.urgency} />
               <StatusBadge status={task.payment_status} />
-              {!task.is_active && <span className="text-xs font-medium text-red-600 bg-red-50 px-2 py-0.5 rounded-full">Inactive</span>}
+              {!task.is_active && <span className="text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 px-2 py-0.5 rounded-full">Inactive</span>}
             </div>
             {task.description && <p className="text-sm text-muted-foreground max-w-2xl">{task.description}</p>}
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
@@ -108,7 +108,7 @@ export function TaskDetailPage() {
                 ))}
               </div>
               {task.cancellation_reason && (
-                <p className="text-sm text-red-600 mt-2">Reason: {task.cancellation_reason}</p>
+                <p className="text-sm text-red-600 dark:text-red-400 mt-2">Reason: {task.cancellation_reason}</p>
               )}
             </div>
           )}
@@ -168,11 +168,11 @@ export function TaskDetailPage() {
 
           {/* Reports */}
           {task.reports.length > 0 && (
-            <div className="rounded-xl border border-red-200 bg-red-50/50 p-4">
-              <h3 className="font-semibold mb-3 flex items-center gap-2 text-red-700"><AlertTriangle className="h-4 w-4" /> Reports ({task.reports.length})</h3>
+            <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4">
+              <h3 className="font-semibold mb-3 flex items-center gap-2 text-red-700 dark:text-red-400"><AlertTriangle className="h-4 w-4" /> Reports ({task.reports.length})</h3>
               <div className="space-y-2">
                 {task.reports.map((r) => (
-                  <div key={r.id} className="p-3 rounded-lg border border-red-200 bg-white text-sm">
+                  <div key={r.id} className="p-3 rounded-lg border border-red-200 dark:border-red-900 bg-white text-sm">
                     <div className="flex justify-between"><span className="font-medium">{r.reporter_name}</span><StatusBadge status={r.status} /></div>
                     <p className="text-muted-foreground mt-1">{r.reason}</p>
                     {r.details && <p className="text-xs text-muted-foreground mt-1">{r.details}</p>}

@@ -60,7 +60,7 @@ export function ReviewsPage() {
     { accessorKey: "is_public", header: "Public", cell: ({ row }) => (
       <Button variant="ghost" size="icon" className="h-7 w-7"
         onClick={(e) => { e.stopPropagation(); publicMutation.mutate({ reviewId: row.original.id, isPublic: !row.original.is_public }); }}>
-        {row.original.is_public ? <Eye className="h-3.5 w-3.5 text-green-600" /> : <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />}
+        {row.original.is_public ? <Eye className="h-3.5 w-3.5 text-green-600 dark:text-green-400" /> : <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />}
       </Button>
     )},
     { accessorKey: "is_flagged", header: "Flagged", cell: ({ row }) => (
@@ -85,7 +85,7 @@ export function ReviewsPage() {
 
       {/* Low-rated users card */}
       {lowRated.data && lowRated.data.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+        <div className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-4">
           <h3 className="font-semibold text-sm flex items-center gap-2 mb-3">
             <AlertTriangle className="h-4 w-4 text-amber-600" /> Users with consistently low ratings
           </h3>

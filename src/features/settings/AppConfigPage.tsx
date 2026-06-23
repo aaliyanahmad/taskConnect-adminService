@@ -67,7 +67,7 @@ export function AppConfigPage() {
           <h3 className="font-semibold">Maintenance Mode</h3>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm">Current status: <span className={form.maintenance_mode ? "font-bold text-red-600" : "font-bold text-green-600"}>{form.maintenance_mode ? "ON" : "OFF"}</span></p>
+              <p className="text-sm">Current status: <span className={form.maintenance_mode ? "font-bold text-red-600 dark:text-red-400" : "font-bold text-green-600 dark:text-green-400"}>{form.maintenance_mode ? "ON" : "OFF"}</span></p>
               <p className="text-xs text-muted-foreground mt-1">When ON, the mobile app shows a maintenance screen to all users.</p>
             </div>
             <Button
@@ -79,7 +79,7 @@ export function AppConfigPage() {
             </Button>
           </div>
           {form.maintenance_mode && (
-            <div className="flex items-start gap-2 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+            <div className="flex items-start gap-2 rounded-md bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-400">
               <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
               <p>Maintenance mode is <strong>enabled</strong>. All users will see a maintenance screen.</p>
             </div>

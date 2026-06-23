@@ -74,47 +74,43 @@ export const ADMIN_ROLES = [
   "viewer",
 ] as const;
 
-export const STATUS_COLOR_MAP: Record<string, { bg: string; text: string }> = {
-  // Task statuses
-  open: { bg: "bg-blue-100", text: "text-blue-700" },
-  assigned: { bg: "bg-indigo-100", text: "text-indigo-700" },
-  in_progress: { bg: "bg-amber-100", text: "text-amber-700" },
-  completed: { bg: "bg-green-100", text: "text-green-700" },
-  cancelled: { bg: "bg-gray-100", text: "text-gray-600" },
-  disputed: { bg: "bg-red-100", text: "text-red-700" },
+export const STATUS_COLOR_MAP: Record<string, { bg: string; text: string; dot: string }> = {
+  // Green = good / completed / approved / active
+  completed: { bg: "bg-emerald-100 dark:bg-emerald-950/50", text: "text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" },
+  accepted: { bg: "bg-emerald-100 dark:bg-emerald-950/50", text: "text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" },
+  approved: { bg: "bg-emerald-100 dark:bg-emerald-950/50", text: "text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" },
+  APPROVED: { bg: "bg-emerald-100 dark:bg-emerald-950/50", text: "text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" },
+  active: { bg: "bg-emerald-100 dark:bg-emerald-950/50", text: "text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" },
+  resolved: { bg: "bg-emerald-100 dark:bg-emerald-950/50", text: "text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" },
 
-  // Offer statuses
-  pending: { bg: "bg-yellow-100", text: "text-yellow-700" },
-  accepted: { bg: "bg-green-100", text: "text-green-700" },
-  rejected: { bg: "bg-red-100", text: "text-red-700" },
-  withdrawn: { bg: "bg-gray-100", text: "text-gray-600" },
+  // Blue = in-progress / pending-review / open
+  open: { bg: "bg-blue-100 dark:bg-blue-950/50", text: "text-blue-700 dark:text-blue-400", dot: "bg-blue-500" },
+  in_progress: { bg: "bg-blue-100 dark:bg-blue-950/50", text: "text-blue-700 dark:text-blue-400", dot: "bg-blue-500" },
+  assigned: { bg: "bg-indigo-100 dark:bg-indigo-950/50", text: "text-indigo-700 dark:text-indigo-400", dot: "bg-indigo-500" },
+  reviewed: { bg: "bg-blue-100 dark:bg-blue-950/50", text: "text-blue-700 dark:text-blue-400", dot: "bg-blue-500" },
 
-  // Verification statuses
-  not_submitted: { bg: "bg-gray-100", text: "text-gray-500" },
-  approved: { bg: "bg-green-100", text: "text-green-700" },
+  // Orange = urgent / action-needed / pending
+  pending: { bg: "bg-orange-100 dark:bg-orange-950/50", text: "text-orange-700 dark:text-orange-400", dot: "bg-orange-500" },
+  PENDING: { bg: "bg-orange-100 dark:bg-orange-950/50", text: "text-orange-700 dark:text-orange-400", dot: "bg-orange-500" },
+  suspended: { bg: "bg-orange-100 dark:bg-orange-950/50", text: "text-orange-700 dark:text-orange-400", dot: "bg-orange-500" },
 
-  // Withdrawal statuses
-  PENDING: { bg: "bg-yellow-100", text: "text-yellow-700" },
-  APPROVED: { bg: "bg-green-100", text: "text-green-700" },
-  REJECTED: { bg: "bg-red-100", text: "text-red-700" },
+  // Red = cancelled / rejected / banned / disputed
+  cancelled: { bg: "bg-red-100 dark:bg-red-950/50", text: "text-red-700 dark:text-red-400", dot: "bg-red-500" },
+  rejected: { bg: "bg-red-100 dark:bg-red-950/50", text: "text-red-700 dark:text-red-400", dot: "bg-red-500" },
+  REJECTED: { bg: "bg-red-100 dark:bg-red-950/50", text: "text-red-700 dark:text-red-400", dot: "bg-red-500" },
+  banned: { bg: "bg-red-100 dark:bg-red-950/50", text: "text-red-700 dark:text-red-400", dot: "bg-red-500" },
+  disputed: { bg: "bg-red-100 dark:bg-red-950/50", text: "text-red-700 dark:text-red-400", dot: "bg-red-500" },
 
-  // Account statuses
-  active: { bg: "bg-green-100", text: "text-green-700" },
-  suspended: { bg: "bg-orange-100", text: "text-orange-700" },
-  banned: { bg: "bg-red-100", text: "text-red-700" },
-
-  // Support ticket statuses
-  resolved: { bg: "bg-green-100", text: "text-green-700" },
-  closed: { bg: "bg-gray-100", text: "text-gray-600" },
-
-  // Task report statuses
-  reviewed: { bg: "bg-blue-100", text: "text-blue-700" },
-  dismissed: { bg: "bg-gray-100", text: "text-gray-500" },
+  // Gray = inactive / closed / withdrawn / not submitted
+  withdrawn: { bg: "bg-gray-100 dark:bg-gray-800/50", text: "text-gray-600 dark:text-gray-400", dot: "bg-gray-400" },
+  closed: { bg: "bg-gray-100 dark:bg-gray-800/50", text: "text-gray-600 dark:text-gray-400", dot: "bg-gray-400" },
+  dismissed: { bg: "bg-gray-100 dark:bg-gray-800/50", text: "text-gray-500 dark:text-gray-400", dot: "bg-gray-400" },
+  not_submitted: { bg: "bg-gray-100 dark:bg-gray-800/50", text: "text-gray-500 dark:text-gray-400", dot: "bg-gray-400" },
 
   // Admin roles
-  super_admin: { bg: "bg-purple-100", text: "text-purple-700" },
-  admin: { bg: "bg-blue-100", text: "text-blue-700" },
-  support_agent: { bg: "bg-teal-100", text: "text-teal-700" },
-  finance: { bg: "bg-emerald-100", text: "text-emerald-700" },
-  viewer: { bg: "bg-gray-100", text: "text-gray-600" },
+  super_admin: { bg: "bg-purple-100 dark:bg-purple-950/50", text: "text-purple-700 dark:text-purple-400", dot: "bg-purple-500" },
+  admin: { bg: "bg-blue-100 dark:bg-blue-950/50", text: "text-blue-700 dark:text-blue-400", dot: "bg-blue-500" },
+  support_agent: { bg: "bg-teal-100 dark:bg-teal-950/50", text: "text-teal-700 dark:text-teal-400", dot: "bg-teal-500" },
+  finance: { bg: "bg-emerald-100 dark:bg-emerald-950/50", text: "text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" },
+  viewer: { bg: "bg-gray-100 dark:bg-gray-800/50", text: "text-gray-600 dark:text-gray-400", dot: "bg-gray-400" },
 };

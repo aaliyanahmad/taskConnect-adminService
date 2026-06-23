@@ -1,4 +1,5 @@
-import { Menu, Search, Bell } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Menu, Search, Bell, Sun, Moon, Monitor } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useUIStore } from "@/stores/uiStore";
 import { Button } from "@/components/ui/button";
@@ -20,11 +21,25 @@ import { getInitials } from "@/lib/utils";
 
 export function Topbar() {
   const { admin, signOut } = useAuth();
-  const { setMobileSidebarOpen } = useUIStore();
+  const { setMobileSidebarOpen, theme, setTheme } = useUIStore();
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "/" && !isInputFocused()) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+      if (e.key === "Escape" && document.activeElement === searchRef.current) {
+        searchRef.current?.blur();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 lg:px-6">
-      {/* Mobile menu button */}
       <Button
         variant="ghost"
         size="icon"
@@ -34,25 +49,51 @@ export function Topbar() {
         <Menu className="h-5 w-5" />
       </Button>
 
-      {/* Search */}
       <div className="flex-1 max-w-md">
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
+            ref={searchRef}
             type="search"
             placeholder="Search..."
-            className="pl-8 bg-muted/40 border-none"
+            className="pl-8 pr-10 bg-muted/40 border-none"
           />
+          <kbd className="pointer-events-none absolute right-2 top-1.5 hidden h-6 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground sm:flex">
+            /
+          </kbd>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 ml-auto">
-        {/* Notifications bell */}
-        <Button variant="ghost" size="icon" className="relative">
+      <div className="flex items-center gap-1 ml-auto">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-9 w-9">
+              {theme === "light" ? (
+                <Sun className="h-4 w-4" />
+              ) : theme === "dark" ? (
+                <Moon className="h-4 w-4" />
+              ) : (
+                <Monitor className="h-4 w-4" />
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setTheme("light")}>
+              <Sun className="mr-2 h-4 w-4" /> Light
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme("dark")}>
+              <Moon className="mr-2 h-4 w-4" /> Dark
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme("system")}>
+              <Monitor className="mr-2 h-4 w-4" /> System
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Button variant="ghost" size="icon" className="relative h-9 w-9">
           <Bell className="h-4 w-4" />
         </Button>
 
-        {/* Admin profile dropdown */}
         {admin && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -83,4 +124,11 @@ export function Topbar() {
       </div>
     </header>
   );
+}
+
+function isInputFocused(): boolean {
+  const el = document.activeElement;
+  if (!el) return false;
+  const tag = el.tagName.toLowerCase();
+  return tag === "input" || tag === "textarea" || tag === "select" || (el as HTMLElement).isContentEditable;
 }

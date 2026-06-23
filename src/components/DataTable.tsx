@@ -92,7 +92,7 @@ export function DataTable<TData, TValue>({
   if (loading) {
     return (
       <div className="space-y-2">
-        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-10 w-full sm:w-64" />
         <Skeleton className="h-10 w-full" />
         {Array.from({ length: pageSize }).map((_, i) => (
           <Skeleton key={i} className="h-12 w-full" />
@@ -103,9 +103,8 @@ export function DataTable<TData, TValue>({
 
   return (
     <div className="space-y-4">
-      {/* Search */}
       {searchKey && (
-        <div className="relative max-w-sm">
+        <div className="relative w-full sm:max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={searchPlaceholder}
@@ -116,14 +115,13 @@ export function DataTable<TData, TValue>({
         </div>
       )}
 
-      {/* Table */}
-      <div className="rounded-md border">
+      <div className="rounded-md border overflow-x-auto scrollbar-thin">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead key={header.id} className="whitespace-nowrap">
                     {header.isPlaceholder ? null : (
                       <div
                         className={
@@ -137,11 +135,11 @@ export function DataTable<TData, TValue>({
                         {header.column.getCanSort() && (
                           <>
                             {header.column.getIsSorted() === "asc" ? (
-                              <ArrowUp className="h-3 w-3" />
+                              <ArrowUp className="h-3 w-3 shrink-0" />
                             ) : header.column.getIsSorted() === "desc" ? (
-                              <ArrowDown className="h-3 w-3" />
+                              <ArrowDown className="h-3 w-3 shrink-0" />
                             ) : (
-                              <ArrowUpDown className="h-3 w-3 text-muted-foreground/50" />
+                              <ArrowUpDown className="h-3 w-3 text-muted-foreground/50 shrink-0" />
                             )}
                           </>
                         )}
@@ -161,7 +159,7 @@ export function DataTable<TData, TValue>({
                   onClick={() => onRowClick?.(row.original)}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="whitespace-nowrap">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}
@@ -178,12 +176,11 @@ export function DataTable<TData, TValue>({
         </Table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground order-2 sm:order-1">
           {table.getFilteredRowModel().rows.length} row(s) total
         </p>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 order-1 sm:order-2">
           <Button
             variant="outline"
             size="icon"
@@ -202,8 +199,8 @@ export function DataTable<TData, TValue>({
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="text-sm px-2">
-            Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+          <span className="text-sm px-2 whitespace-nowrap">
+            {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
           </span>
           <Button
             variant="outline"

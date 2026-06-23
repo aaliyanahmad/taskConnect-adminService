@@ -91,13 +91,13 @@ export function AuditLogPage() {
                   <div>
                     <p className="text-muted-foreground mb-1">Before</p>
                     {detail.before_data ? (
-                      <pre className="text-xs bg-red-50 border border-red-200 p-3 rounded-md overflow-auto max-h-[250px] whitespace-pre-wrap">{JSON.stringify(detail.before_data, null, 2)}</pre>
+                      <pre className="text-xs bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-3 rounded-md overflow-auto max-h-[250px] whitespace-pre-wrap">{JSON.stringify(detail.before_data, null, 2)}</pre>
                     ) : <span className="text-xs text-muted-foreground">—</span>}
                   </div>
                   <div>
                     <p className="text-muted-foreground mb-1">After</p>
                     {detail.after_data ? (
-                      <pre className="text-xs bg-green-50 border border-green-200 p-3 rounded-md overflow-auto max-h-[250px] whitespace-pre-wrap">{JSON.stringify(detail.after_data, null, 2)}</pre>
+                      <pre className="text-xs bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900 p-3 rounded-md overflow-auto max-h-[250px] whitespace-pre-wrap">{JSON.stringify(detail.after_data, null, 2)}</pre>
                     ) : <span className="text-xs text-muted-foreground">—</span>}
                   </div>
                 </div>

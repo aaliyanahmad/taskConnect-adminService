@@ -75,11 +75,11 @@ export function UserDetailPage() {
               )}
             </div>
             {user.account_status === "suspended" && user.suspended_reason && (
-              <div className="flex items-start gap-2 mt-2 rounded-md bg-orange-50 border border-orange-200 p-3 text-sm">
+              <div className="flex items-start gap-2 mt-2 rounded-md bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900 p-3 text-sm">
                 <AlertTriangle className="h-4 w-4 text-orange-600 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-medium text-orange-800">Suspended</p>
-                  <p className="text-orange-700">{user.suspended_reason}</p>
+                  <p className="text-orange-700 dark:text-orange-400">{user.suspended_reason}</p>
                 </div>
               </div>
             )}

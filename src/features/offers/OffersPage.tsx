@@ -58,7 +58,7 @@ export function OffersPage() {
           <div>
             <span className="text-sm font-medium">{formatCurrency(row.original.offer_amount)}</span>
             {ratio !== null && (
-              <span className={`text-xs ml-1 ${ratio > 100 ? "text-red-600" : ratio < 80 ? "text-amber-600" : "text-green-600"}`}>
+              <span className={`text-xs ml-1 ${ratio > 100 ? "text-red-600 dark:text-red-400" : ratio < 80 ? "text-amber-600" : "text-green-600 dark:text-green-400"}`}>
                 ({ratio}%)
               </span>
             )}
@@ -92,7 +92,7 @@ export function OffersPage() {
         const isExpiringSoon = row.original.status === "pending" && isBefore(expDate, addHours(new Date(), 24)) && !isBefore(expDate, new Date());
         const isExpired = isBefore(expDate, new Date());
         return (
-          <span className={`text-sm ${isExpired ? "text-red-600 line-through" : isExpiringSoon ? "text-amber-600 font-medium" : ""}`}>
+          <span className={`text-sm ${isExpired ? "text-red-600 dark:text-red-400 line-through" : isExpiringSoon ? "text-amber-600 font-medium" : ""}`}>
             {safe(exp, "MMM d, h:mm a")}
           </span>
         );
@@ -116,7 +116,7 @@ export function OffersPage() {
           <StatCard label="Avg Offer/Budget" value={`${stats.data.avg_budget_ratio}%`} icon={Percent}
             deltaLabel={Number(stats.data.avg_budget_ratio) > 100 ? "overbidding" : Number(stats.data.avg_budget_ratio) < 80 ? "lowballing" : "healthy"} />
           <StatCard label="Expiring <24h" value={stats.data.expiring_soon.toString()} icon={Clock}
-            className={stats.data.expiring_soon > 0 ? "border-amber-200 bg-amber-50/50" : ""} />
+            className={stats.data.expiring_soon > 0 ? "border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30" : ""} />
         </div>
       )}
 
