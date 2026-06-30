@@ -120,6 +120,10 @@ export function useUserDetail(userId: string | undefined) {
       return data as UserDetail;
     },
     enabled: !!userId,
+    // Overview figures are operational data; refresh while the detail page is
+    // open and whenever an admin returns to the tab.
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -189,6 +193,7 @@ export function useSuspendUser() {
     },
     (vars) => ({ action: `${vars.action}_user`, targetTable: "users", targetId: vars.userId, notes: vars.reason }),
     {
+      auditHandledByServer: true,
       onSuccess: (_data, vars) => {
         toast.success(`User ${vars.action === "reactivate" ? "reactivated" : vars.action === "ban" ? "banned" : "suspended"} successfully`);
         qc.invalidateQueries({ queryKey: ["admin-user-detail", vars.userId] });
@@ -196,6 +201,25 @@ export function useSuspendUser() {
       },
       onError: (err: Error) => toast.error(err.message),
     }
+  );
+}
+
+export function useDeleteUser() {
+  const qc = useQueryClient();
+  return useAuditedMutation(
+    async ({ userId }: { userId: string }) => {
+      return invokeEdgeFunction("admin-delete-user", { userId });
+    },
+    (vars) => ({ action: "delete_user", targetTable: "profiles", targetId: vars.userId }),
+    {
+      auditHandledByServer: true,
+      onSuccess: (_data, vars) => {
+        toast.success("User deleted successfully");
+        qc.removeQueries({ queryKey: ["admin-user-detail", vars.userId] });
+        qc.invalidateQueries({ queryKey: ["admin-users"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    },
   );
 }
 

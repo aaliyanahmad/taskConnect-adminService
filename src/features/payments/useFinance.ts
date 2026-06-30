@@ -66,6 +66,7 @@ export function useAdjustWallet() {
     },
     (vars) => ({ action: "adjust_wallet", targetTable: "wallets", targetId: vars.userId, notes: `${vars.amount > 0 ? "+" : ""}${vars.amount}: ${vars.reason}` }),
     {
+      auditHandledByServer: true,
       onSuccess: () => { toast.success("Wallet adjusted"); qc.invalidateQueries({ queryKey: ["admin-wallets"] }); qc.invalidateQueries({ queryKey: ["admin-wallet-txns"] }); },
       onError: (err: Error) => toast.error(err.message),
     }
@@ -143,6 +144,7 @@ export function useApproveWithdrawal() {
     },
     (vars) => ({ action: "approve_withdrawal", targetTable: "withdrawal_requests", targetId: vars.id }),
     {
+      auditHandledByServer: true,
       onSuccess: () => { toast.success("Withdrawal approved"); qc.invalidateQueries({ queryKey: ["admin-withdrawals"] }); },
       onError: (err: Error) => toast.error(err.message),
     }
@@ -157,6 +159,7 @@ export function useRejectWithdrawal() {
     },
     (vars) => ({ action: "reject_withdrawal", targetTable: "withdrawal_requests", targetId: vars.id, notes: vars.notes }),
     {
+      auditHandledByServer: true,
       onSuccess: () => { toast.success("Withdrawal rejected"); qc.invalidateQueries({ queryKey: ["admin-withdrawals"] }); },
       onError: (err: Error) => toast.error(err.message),
     }

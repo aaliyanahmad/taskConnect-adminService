@@ -45,6 +45,13 @@ interface DataTableProps<TData, TValue> {
   searchKey?: string;
   searchPlaceholder?: string;
   pageSize?: number;
+  serverPagination?: {
+    pageIndex: number;
+    pageSize: number;
+    totalCount: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange?: (pageSize: number) => void;
+  };
 }
 
 export function DataTable<TData, TValue>({
@@ -57,6 +64,7 @@ export function DataTable<TData, TValue>({
   searchKey,
   searchPlaceholder = "Search...",
   pageSize = 10,
+  serverPagination,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -80,6 +88,24 @@ export function DataTable<TData, TValue>({
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    manualPagination: !!serverPagination,
+    pageCount: serverPagination
+      ? Math.max(1, Math.ceil(serverPagination.totalCount / serverPagination.pageSize))
+      : undefined,
+    ...(serverPagination
+      ? {
+          state: {
+            sorting,
+            columnFilters,
+            columnVisibility,
+            globalFilter,
+            pagination: {
+              pageIndex: serverPagination.pageIndex,
+              pageSize: serverPagination.pageSize,
+            },
+          },
+        }
+      : {}),
     initialState: {
       pagination: { pageSize },
     },
@@ -180,15 +206,27 @@ export function DataTable<TData, TValue>({
 
       {/* Pagination */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {table.getFilteredRowModel().rows.length} row(s) total
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-muted-foreground">
+            {serverPagination ? serverPagination.totalCount : table.getFilteredRowModel().rows.length} row(s) total
+          </p>
+          {serverPagination?.onPageSizeChange && (
+            <select
+              className="h-8 rounded-md border bg-background px-2 text-sm"
+              value={serverPagination.pageSize}
+              onChange={(e) => serverPagination.onPageSizeChange?.(Number(e.target.value))}
+              aria-label="Rows per page"
+            >
+              {[10, 20, 50, 100].map((size) => <option key={size} value={size}>{size} / page</option>)}
+            </select>
+          )}
+        </div>
         <div className="flex items-center gap-1">
           <Button
             variant="outline"
             size="icon"
             className="h-8 w-8"
-            onClick={() => table.setPageIndex(0)}
+            onClick={() => serverPagination ? serverPagination.onPageChange(0) : table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
             <ChevronsLeft className="h-4 w-4" />
@@ -197,7 +235,7 @@ export function DataTable<TData, TValue>({
             variant="outline"
             size="icon"
             className="h-8 w-8"
-            onClick={() => table.previousPage()}
+            onClick={() => serverPagination ? serverPagination.onPageChange(serverPagination.pageIndex - 1) : table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
             <ChevronLeft className="h-4 w-4" />
@@ -209,7 +247,7 @@ export function DataTable<TData, TValue>({
             variant="outline"
             size="icon"
             className="h-8 w-8"
-            onClick={() => table.nextPage()}
+            onClick={() => serverPagination ? serverPagination.onPageChange(serverPagination.pageIndex + 1) : table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
             <ChevronRight className="h-4 w-4" />
@@ -218,7 +256,7 @@ export function DataTable<TData, TValue>({
             variant="outline"
             size="icon"
             className="h-8 w-8"
-            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+            onClick={() => serverPagination ? serverPagination.onPageChange(table.getPageCount() - 1) : table.setPageIndex(table.getPageCount() - 1)}
             disabled={!table.getCanNextPage()}
           >
             <ChevronsRight className="h-4 w-4" />

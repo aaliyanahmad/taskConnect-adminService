@@ -64,7 +64,20 @@ export function AuditLogPage() {
         </select>
       </div>
 
-      <DataTable columns={columns} data={data ?? []} loading={isLoading} error={error?.message} pageSize={filters.pageSize} />
+      <DataTable
+        columns={columns}
+        data={data ?? []}
+        loading={isLoading}
+        error={error?.message}
+        pageSize={filters.pageSize}
+        serverPagination={{
+          pageIndex: filters.page,
+          pageSize: filters.pageSize,
+          totalCount,
+          onPageChange: (page) => setFilters((f) => ({ ...f, page })),
+          onPageSizeChange: (pageSize) => setFilters((f) => ({ ...f, page: 0, pageSize })),
+        }}
+      />
 
       {/* Detail dialog */}
       <Dialog open={!!detail} onOpenChange={() => setDetail(null)}>

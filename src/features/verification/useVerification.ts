@@ -45,6 +45,7 @@ export function useApproveKyc() {
     },
     (userId) => ({ action: "approve_kyc", targetTable: "kyc_documents", targetId: userId }),
     {
+      auditHandledByServer: true,
       onSuccess: () => {
         toast.success("KYC approved");
         qc.invalidateQueries({ queryKey: ["verification-queue"] });
@@ -63,6 +64,7 @@ export function useRejectKyc() {
     },
     (vars) => ({ action: "reject_kyc", targetTable: "kyc_documents", targetId: vars.userId, notes: vars.reason }),
     {
+      auditHandledByServer: true,
       onSuccess: () => {
         toast.success("KYC rejected");
         qc.invalidateQueries({ queryKey: ["verification-queue"] });

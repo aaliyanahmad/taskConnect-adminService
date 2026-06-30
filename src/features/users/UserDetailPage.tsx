@@ -2,7 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import {
   ArrowLeft, Star, MapPin, Phone, Mail, Shield, Calendar,
-  Wallet, Ban, UserCheck, AlertTriangle,
+  Wallet, Ban, UserCheck, AlertTriangle, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -12,7 +12,8 @@ import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { getInitials, formatCurrency } from "@/lib/utils";
-import { useUserDetail, useSuspendUser } from "./useUsers";
+import { useUserDetail, useSuspendUser, useDeleteUser } from "./useUsers";
+import { useAuth } from "@/features/auth/AuthContext";
 import { OverviewTab } from "./tabs/OverviewTab";
 import { UserTasksTab } from "./tabs/UserTasksTab";
 import { UserOffersTab } from "./tabs/UserOffersTab";
@@ -26,11 +27,14 @@ import { Label } from "@/components/ui/label";
 export function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { admin } = useAuth();
   const { data: user, isLoading, error } = useUserDetail(id);
   const suspendMutation = useSuspendUser();
+  const deleteMutation = useDeleteUser();
 
   const [suspendDialog, setSuspendDialog] = useState<{ open: boolean; action: "suspend" | "ban" | "reactivate" }>({ open: false, action: "suspend" });
   const [suspendReason, setSuspendReason] = useState("");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   if (isLoading) return <LoadingSkeleton rows={8} />;
   if (error || !user) return <ErrorState message={error?.message || "User not found"} onRetry={() => navigate("/users")} />;
@@ -39,6 +43,11 @@ export function UserDetailPage() {
     await suspendMutation.mutateAsync({ userId: user.id, reason: suspendReason, action: suspendDialog.action });
     setSuspendDialog({ open: false, action: "suspend" });
     setSuspendReason("");
+  };
+
+  const handleDelete = async () => {
+    await deleteMutation.mutateAsync({ userId: user.id });
+    navigate("/users", { replace: true });
   };
 
   return (
@@ -86,6 +95,11 @@ export function UserDetailPage() {
           </div>
           {/* Actions */}
           <div className="flex gap-2 shrink-0">
+            {admin?.role === "super_admin" && (
+              <Button variant="destructive" size="sm" onClick={() => setDeleteDialogOpen(true)}>
+                <Trash2 className="h-4 w-4 mr-1" /> Delete
+              </Button>
+            )}
             {user.account_status === "active" && (
               <>
                 <Button variant="outline" size="sm" onClick={() => setSuspendDialog({ open: true, action: "suspend" })}>
@@ -152,6 +166,18 @@ export function UserDetailPage() {
           </div>
         )}
       </ConfirmDialog>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete User"
+        description="This permanently revokes the user's access and anonymizes their personal profile data. Tasks, reviews, messages, and financial history are retained for operational and audit integrity. This action cannot be undone."
+        confirmLabel="Delete User"
+        variant="destructive"
+        typeToConfirm="DELETE"
+        onConfirm={handleDelete}
+        loading={deleteMutation.isPending}
+      />
     </div>
   );
 }

@@ -14,18 +14,25 @@ interface AuditMeta {
 export function useAuditedMutation<TData, TError, TVariables>(
   mutationFn: (variables: TVariables) => Promise<TData>,
   auditMeta: AuditMeta | ((variables: TVariables) => AuditMeta),
-  options?: Omit<UseMutationOptions<TData, TError, TVariables>, "mutationFn">
+  options?: Omit<UseMutationOptions<TData, TError, TVariables>, "mutationFn"> & {
+    /**
+     * Admin mutations are server-audited by default. Set this to false only
+     * for a mutation whose RPC/Edge Function does not write an audit row.
+     */
+    auditHandledByServer?: boolean;
+  }
 ) {
   const { admin } = useAuth();
+  const { auditHandledByServer = true, ...mutationOptions } = options ?? {};
 
   return useMutation<TData, TError, TVariables>({
-    ...options,
+    ...mutationOptions,
     mutationFn: async (variables) => {
       const result = await mutationFn(variables);
 
       const meta = typeof auditMeta === "function" ? auditMeta(variables) : auditMeta;
 
-      if (admin) {
+      if (admin && !auditHandledByServer) {
         try {
           await supabase.from("admin_audit_log").insert({
             admin_id: admin.id,

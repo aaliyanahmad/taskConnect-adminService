@@ -81,6 +81,7 @@ export function useSendNotification() {
     },
     (payload) => ({ action: `send_notification_${payload.target}`, targetTable: "notifications", targetId: payload.userId, notes: payload.title }),
     {
+      auditHandledByServer: true,
       onSuccess: (data) => {
         toast.success(`Notification sent to ${data.recipientCount} recipient(s)`);
         qc.invalidateQueries({ queryKey: ["admin-notifications"] });
