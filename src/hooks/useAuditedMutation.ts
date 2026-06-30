@@ -1,6 +1,7 @@
-import { useMutation, type UseMutationOptions } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type UseMutationOptions } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/features/auth/AuthContext";
+import { toast } from "sonner";
 
 interface AuditMeta {
   action: string;
@@ -25,18 +26,25 @@ export function useAuditedMutation<TData, TError, TVariables>(
       const meta = typeof auditMeta === "function" ? auditMeta(variables) : auditMeta;
 
       if (admin) {
-        await supabase.from("admin_audit_log").insert({
-          admin_id: admin.id,
-          action: meta.action,
-          target_table: meta.targetTable,
-          target_id: meta.targetId ?? null,
-          before_data: meta.beforeData ?? null,
-          after_data: result ?? null,
-          notes: meta.notes ?? null,
-        });
+        try {
+          await supabase.from("admin_audit_log").insert({
+            admin_id: admin.id,
+            action: meta.action,
+            target_table: meta.targetTable,
+            target_id: meta.targetId ?? null,
+            before_data: meta.beforeData ?? null,
+            after_data: result ?? null,
+            notes: meta.notes ?? null,
+          });
+        } catch {
+          console.error("Audit log write failed");
+        }
       }
 
       return result;
     },
   });
 }
+
+export { type AuditMeta };
+export { useQueryClient, toast };

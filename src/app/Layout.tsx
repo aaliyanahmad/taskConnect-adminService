@@ -4,10 +4,12 @@ import { MobileSidebar } from "./MobileSidebar";
 import { Topbar } from "./Topbar";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { useUIStore } from "@/stores/uiStore";
+import { useSessionTimeout } from "@/hooks/useSessionTimeout";
 import { cn } from "@/lib/utils";
 
 export function Layout() {
   const { sidebarCollapsed } = useUIStore();
+  useSessionTimeout();
 
   return (
     <div className="flex h-screen overflow-hidden">

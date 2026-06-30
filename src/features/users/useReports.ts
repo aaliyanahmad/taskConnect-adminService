@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 export interface BlockedUserRow {
   id: string;
@@ -62,18 +62,21 @@ export function useTaskReports(status: string, search: string) {
 
 export function useUpdateTaskReport() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ reportId, status }: { reportId: string; status: string }) => {
+  return useAuditedMutation(
+    async ({ reportId, status }: { reportId: string; status: string }) => {
       const { error } = await supabase.rpc("admin_update_task_report", {
         p_report_id: reportId,
         p_status: status,
       });
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success("Report status updated");
-      qc.invalidateQueries({ queryKey: ["task-reports"] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: `update_task_report_${vars.status}`, targetTable: "task_reports", targetId: vars.reportId }),
+    {
+      onSuccess: () => {
+        toast.success("Report status updated");
+        qc.invalidateQueries({ queryKey: ["task-reports"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }

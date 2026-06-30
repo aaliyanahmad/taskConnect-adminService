@@ -113,7 +113,7 @@ export function UserKycTab({ user }: { user: UserDetail }) {
         description="Provide a reason for rejection. The user will see this in the app."
         confirmLabel="Reject"
         variant="destructive"
-        onConfirm={() => rejectMutation.mutateAsync({ userId: user.id, reason: rejectReason })}
+        onConfirm={async () => { await rejectMutation.mutateAsync({ userId: user.id, reason: rejectReason }); }}
         loading={rejectMutation.isPending}
       >
         <div className="space-y-2">

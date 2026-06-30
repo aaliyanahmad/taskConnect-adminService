@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 export interface PromotionRow {
   id: string; title: string; subtitle: string | null; tag: string | null;
@@ -41,8 +41,8 @@ export function usePromotions(search: string, isActive: string) {
 
 export function useUpsertPromotion() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (f: PromoForm) => {
+  return useAuditedMutation(
+    async (f: PromoForm) => {
       const { data, error } = await supabase.rpc("admin_upsert_promotion", {
         p_id: f.id ?? null,
         p_title: f.title, p_subtitle: f.subtitle || null,
@@ -58,7 +58,10 @@ export function useUpsertPromotion() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => { toast.success("Promotion saved"); qc.invalidateQueries({ queryKey: ["admin-promotions"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (f) => ({ action: f.id ? "update_promotion" : "create_promotion", targetTable: "promotions", targetId: f.id }),
+    {
+      onSuccess: () => { toast.success("Promotion saved"); qc.invalidateQueries({ queryKey: ["admin-promotions"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }

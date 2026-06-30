@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 // ── Types ────────────────────────────────────────────────────
 
@@ -139,8 +139,8 @@ export function useCategories() {
 
 export function useUpsertCategory() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (cat: { id?: string; name: string; icon_name?: string; color_hex?: string; is_active: boolean; sort_order: number }) => {
+  return useAuditedMutation(
+    async (cat: { id?: string; name: string; icon_name?: string; color_hex?: string; is_active: boolean; sort_order: number }) => {
       const { data, error } = await supabase.rpc("admin_upsert_category", {
         p_id: cat.id ?? null,
         p_name: cat.name,
@@ -152,23 +152,29 @@ export function useUpsertCategory() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => { toast.success("Category saved"); qc.invalidateQueries({ queryKey: ["admin-categories"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (cat) => ({ action: cat.id ? "update_category" : "create_category", targetTable: "categories", targetId: cat.id }),
+    {
+      onSuccess: () => { toast.success("Category saved"); qc.invalidateQueries({ queryKey: ["admin-categories"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 export function useForceCancelTask() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ taskId, reason }: { taskId: string; reason: string }) => {
+  return useAuditedMutation(
+    async ({ taskId, reason }: { taskId: string; reason: string }) => {
       const { error } = await supabase.rpc("admin_force_cancel_task", { p_task_id: taskId, p_reason: reason });
       if (error) throw error;
     },
-    onSuccess: (_d, vars) => {
-      toast.success("Task cancelled");
-      qc.invalidateQueries({ queryKey: ["admin-task-detail", vars.taskId] });
-      qc.invalidateQueries({ queryKey: ["admin-tasks"] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: "force_cancel_task", targetTable: "tasks", targetId: vars.taskId, notes: vars.reason }),
+    {
+      onSuccess: (_d, vars) => {
+        toast.success("Task cancelled");
+        qc.invalidateQueries({ queryKey: ["admin-task-detail", vars.taskId] });
+        qc.invalidateQueries({ queryKey: ["admin-tasks"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }

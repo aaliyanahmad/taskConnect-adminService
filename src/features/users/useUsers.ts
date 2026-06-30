@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { supabase, invokeEdgeFunction } from "@/lib/supabase";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 // ── Types ────────────────────────────────────────────────────
 
@@ -183,28 +183,26 @@ export function useUserReviews(userId: string | undefined) {
 
 export function useSuspendUser() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ userId, reason, action }: { userId: string; reason: string; action: "suspend" | "ban" | "reactivate" }) => {
-      const fnName = action === "reactivate" ? "admin-suspend-user" : action === "ban" ? "admin-suspend-user" : "admin-suspend-user";
-      const { data, error } = await supabase.functions.invoke(fnName, {
-        body: { user_id: userId, action, reason },
-      });
-      if (error) throw error;
-      return data;
+  return useAuditedMutation(
+    async ({ userId, reason, action }: { userId: string; reason: string; action: "suspend" | "ban" | "reactivate" }) => {
+      return invokeEdgeFunction("admin-suspend-user", { userId, action, reason });
     },
-    onSuccess: (_data, vars) => {
-      toast.success(`User ${vars.action === "reactivate" ? "reactivated" : vars.action === "ban" ? "banned" : "suspended"} successfully`);
-      qc.invalidateQueries({ queryKey: ["admin-user-detail", vars.userId] });
-      qc.invalidateQueries({ queryKey: ["admin-users"] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: `${vars.action}_user`, targetTable: "users", targetId: vars.userId, notes: vars.reason }),
+    {
+      onSuccess: (_data, vars) => {
+        toast.success(`User ${vars.action === "reactivate" ? "reactivated" : vars.action === "ban" ? "banned" : "suspended"} successfully`);
+        qc.invalidateQueries({ queryKey: ["admin-user-detail", vars.userId] });
+        qc.invalidateQueries({ queryKey: ["admin-users"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 export function useToggleReviewFlag() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ reviewId, flagged, reason }: { reviewId: string; flagged: boolean; reason?: string }) => {
+  return useAuditedMutation(
+    async ({ reviewId, flagged, reason }: { reviewId: string; flagged: boolean; reason?: string }) => {
       const { error } = await supabase.rpc("admin_toggle_review_flag", {
         p_review_id: reviewId,
         p_flagged: flagged,
@@ -212,10 +210,13 @@ export function useToggleReviewFlag() {
       });
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success("Review flag updated");
-      qc.invalidateQueries({ queryKey: ["admin-user-reviews"] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: vars.flagged ? "flag_review" : "unflag_review", targetTable: "reviews", targetId: vars.reviewId }),
+    {
+      onSuccess: () => {
+        toast.success("Review flag updated");
+        qc.invalidateQueries({ queryKey: ["admin-user-reviews"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }

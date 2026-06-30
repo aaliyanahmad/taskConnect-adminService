@@ -33,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchAdmin = useCallback(async (userId: string): Promise<AdminUser | null> => {
     const { data, error } = await supabase
       .from("admin_users")
-      .select("*")
+      .select("id, auth_user_id, full_name, email, role, is_active, last_login_at, created_at, updated_at")
       .eq("auth_user_id", userId)
       .eq("is_active", true)
       .maybeSingle();

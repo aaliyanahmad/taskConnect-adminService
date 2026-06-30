@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { supabase, invokeEdgeFunction } from "@/lib/supabase";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 export interface NotificationRow {
   id: string; user_id: string; user_name: string;
@@ -68,8 +68,8 @@ export function useUserSearch(search: string) {
 
 export function useSendNotification() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (payload: {
+  return useAuditedMutation(
+    async (payload: {
       target: "single" | "segment" | "broadcast";
       userId?: string;
       segment?: { role?: string; vStatus?: string };
@@ -77,17 +77,16 @@ export function useSendNotification() {
       body?: string;
       deepLink?: string;
     }) => {
-      const { data, error } = await supabase.functions.invoke("admin-send-notification", {
-        body: payload,
-      });
-      if (error) throw error;
-      return data as { success: boolean; recipientCount: number };
+      return invokeEdgeFunction<{ success: boolean; recipientCount: number }>("admin-send-notification", payload as unknown as Record<string, unknown>);
     },
-    onSuccess: (data) => {
-      toast.success(`Notification sent to ${data.recipientCount} recipient(s)`);
-      qc.invalidateQueries({ queryKey: ["admin-notifications"] });
-      qc.invalidateQueries({ queryKey: ["admin-notif-stats"] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (payload) => ({ action: `send_notification_${payload.target}`, targetTable: "notifications", targetId: payload.userId, notes: payload.title }),
+    {
+      onSuccess: (data) => {
+        toast.success(`Notification sent to ${data.recipientCount} recipient(s)`);
+        qc.invalidateQueries({ queryKey: ["admin-notifications"] });
+        qc.invalidateQueries({ queryKey: ["admin-notif-stats"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }

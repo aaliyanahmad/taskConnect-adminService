@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 export interface ConversationRow {
   id: string; task_id: string; task_title: string;
@@ -48,26 +48,32 @@ export function useConversationMessages(conversationId: string | null) {
 
 export function useFlagConversation() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ conversationId, note }: { conversationId: string; note?: string }) => {
+  return useAuditedMutation(
+    async ({ conversationId, note }: { conversationId: string; note?: string }) => {
       const { error } = await supabase.rpc("admin_flag_conversation", {
         p_conversation_id: conversationId, p_note: note ?? null,
       });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Conversation flagged"); qc.invalidateQueries({ queryKey: ["admin-conversations"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: "flag_conversation", targetTable: "conversations", targetId: vars.conversationId, notes: vars.note }),
+    {
+      onSuccess: () => { toast.success("Conversation flagged"); qc.invalidateQueries({ queryKey: ["admin-conversations"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 export function useResolveFlag() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (flagId: string) => {
+  return useAuditedMutation(
+    async (flagId: string) => {
       const { error } = await supabase.rpc("admin_resolve_conversation_flag", { p_flag_id: flagId });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Flag resolved"); qc.invalidateQueries({ queryKey: ["admin-conversations"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (flagId) => ({ action: "resolve_conversation_flag", targetTable: "conversation_flags", targetId: flagId }),
+    {
+      onSuccess: () => { toast.success("Flag resolved"); qc.invalidateQueries({ queryKey: ["admin-conversations"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }

@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { supabase, invokeEdgeFunction } from "@/lib/supabase";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 // ── Wallets ──────────────────────────────────────────────────
 
@@ -45,29 +45,31 @@ export function useWalletTransactions(walletId: string | null) {
 
 export function useToggleWalletFrozen() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ walletId, frozen }: { walletId: string; frozen: boolean }) => {
+  return useAuditedMutation(
+    async ({ walletId, frozen }: { walletId: string; frozen: boolean }) => {
       const { error } = await supabase.rpc("admin_toggle_wallet_frozen", { p_wallet_id: walletId, p_frozen: frozen });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Wallet updated"); qc.invalidateQueries({ queryKey: ["admin-wallets"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: vars.frozen ? "freeze_wallet" : "unfreeze_wallet", targetTable: "wallets", targetId: vars.walletId }),
+    {
+      onSuccess: () => { toast.success("Wallet updated"); qc.invalidateQueries({ queryKey: ["admin-wallets"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 export function useAdjustWallet() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ userId, amount, reason }: { userId: string; amount: number; reason: string }) => {
-      const { data, error } = await supabase.functions.invoke("admin-adjust-wallet", {
-        body: { userId, amount, reason },
-      });
-      if (error) throw error;
-      return data;
+  return useAuditedMutation(
+    async ({ userId, amount, reason }: { userId: string; amount: number; reason: string }) => {
+      return invokeEdgeFunction("admin-adjust-wallet", { userId, amount, reason });
     },
-    onSuccess: () => { toast.success("Wallet adjusted"); qc.invalidateQueries({ queryKey: ["admin-wallets"] }); qc.invalidateQueries({ queryKey: ["admin-wallet-txns"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: "adjust_wallet", targetTable: "wallets", targetId: vars.userId, notes: `${vars.amount > 0 ? "+" : ""}${vars.amount}: ${vars.reason}` }),
+    {
+      onSuccess: () => { toast.success("Wallet adjusted"); qc.invalidateQueries({ queryKey: ["admin-wallets"] }); qc.invalidateQueries({ queryKey: ["admin-wallet-txns"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 // ── Transactions Ledger ──────────────────────────────────────
@@ -135,32 +137,30 @@ export function useWithdrawalRequests(status: string, search: string) {
 
 export function useApproveWithdrawal() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, notes }: { id: string; notes?: string }) => {
-      const { data, error } = await supabase.functions.invoke("admin-approve-withdrawal", {
-        body: { withdrawalRequestId: id, notes },
-      });
-      if (error) throw error;
-      return data;
+  return useAuditedMutation(
+    async ({ id, notes }: { id: string; notes?: string }) => {
+      return invokeEdgeFunction("admin-approve-withdrawal", { withdrawalRequestId: id, notes });
     },
-    onSuccess: () => { toast.success("Withdrawal approved"); qc.invalidateQueries({ queryKey: ["admin-withdrawals"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: "approve_withdrawal", targetTable: "withdrawal_requests", targetId: vars.id }),
+    {
+      onSuccess: () => { toast.success("Withdrawal approved"); qc.invalidateQueries({ queryKey: ["admin-withdrawals"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 export function useRejectWithdrawal() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, notes }: { id: string; notes: string }) => {
-      const { data, error } = await supabase.functions.invoke("admin-reject-withdrawal", {
-        body: { withdrawalRequestId: id, adminNotes: notes },
-      });
-      if (error) throw error;
-      return data;
+  return useAuditedMutation(
+    async ({ id, notes }: { id: string; notes: string }) => {
+      return invokeEdgeFunction("admin-reject-withdrawal", { withdrawalRequestId: id, adminNotes: notes });
     },
-    onSuccess: () => { toast.success("Withdrawal rejected"); qc.invalidateQueries({ queryKey: ["admin-withdrawals"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: "reject_withdrawal", targetTable: "withdrawal_requests", targetId: vars.id, notes: vars.notes }),
+    {
+      onSuccess: () => { toast.success("Withdrawal rejected"); qc.invalidateQueries({ queryKey: ["admin-withdrawals"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 // ── Payment Methods ──────────────────────────────────────────

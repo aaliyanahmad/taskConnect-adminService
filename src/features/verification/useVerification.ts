@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { supabase, invokeEdgeFunction } from "@/lib/supabase";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 export interface KycSubmission {
   doc_id: string;
@@ -39,38 +39,36 @@ export function useVerificationQueue(status: string, search: string) {
 
 export function useApproveKyc() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (userId: string) => {
-      const { data, error } = await supabase.functions.invoke("admin-approve-kyc", {
-        body: { user_id: userId },
-      });
-      if (error) throw error;
-      return data;
+  return useAuditedMutation(
+    async (userId: string) => {
+      return invokeEdgeFunction("admin-approve-kyc", { userId });
     },
-    onSuccess: () => {
-      toast.success("KYC approved");
-      qc.invalidateQueries({ queryKey: ["verification-queue"] });
-      qc.invalidateQueries({ queryKey: ["admin-user-detail"] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (userId) => ({ action: "approve_kyc", targetTable: "kyc_documents", targetId: userId }),
+    {
+      onSuccess: () => {
+        toast.success("KYC approved");
+        qc.invalidateQueries({ queryKey: ["verification-queue"] });
+        qc.invalidateQueries({ queryKey: ["admin-user-detail"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 export function useRejectKyc() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ userId, reason }: { userId: string; reason: string }) => {
-      const { data, error } = await supabase.functions.invoke("admin-reject-kyc", {
-        body: { user_id: userId, reason },
-      });
-      if (error) throw error;
-      return data;
+  return useAuditedMutation(
+    async ({ userId, reason }: { userId: string; reason: string }) => {
+      return invokeEdgeFunction("admin-reject-kyc", { userId, reason });
     },
-    onSuccess: () => {
-      toast.success("KYC rejected");
-      qc.invalidateQueries({ queryKey: ["verification-queue"] });
-      qc.invalidateQueries({ queryKey: ["admin-user-detail"] });
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: "reject_kyc", targetTable: "kyc_documents", targetId: vars.userId, notes: vars.reason }),
+    {
+      onSuccess: () => {
+        toast.success("KYC rejected");
+        qc.invalidateQueries({ queryKey: ["verification-queue"] });
+        qc.invalidateQueries({ queryKey: ["admin-user-detail"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }

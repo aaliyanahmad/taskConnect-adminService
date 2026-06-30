@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
+import { useAuditedMutation, useQueryClient, toast } from "@/hooks/useAuditedMutation";
 
 export interface ReviewRow {
   id: string; task_id: string; task_title: string;
@@ -57,40 +57,49 @@ export function useLowRatedUsers() {
 
 export function useToggleFlag() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ reviewId, flagged, reason }: { reviewId: string; flagged: boolean; reason?: string }) => {
+  return useAuditedMutation(
+    async ({ reviewId, flagged, reason }: { reviewId: string; flagged: boolean; reason?: string }) => {
       const { error } = await supabase.rpc("admin_toggle_review_flag", {
         p_review_id: reviewId, p_flagged: flagged, p_reason: reason ?? null,
       });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Flag updated"); qc.invalidateQueries({ queryKey: ["admin-reviews"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: vars.flagged ? "flag_review" : "unflag_review", targetTable: "reviews", targetId: vars.reviewId }),
+    {
+      onSuccess: () => { toast.success("Flag updated"); qc.invalidateQueries({ queryKey: ["admin-reviews"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 export function useTogglePublic() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ reviewId, isPublic }: { reviewId: string; isPublic: boolean }) => {
+  return useAuditedMutation(
+    async ({ reviewId, isPublic }: { reviewId: string; isPublic: boolean }) => {
       const { error } = await supabase.rpc("admin_toggle_review_public", {
         p_review_id: reviewId, p_public: isPublic,
       });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Visibility updated"); qc.invalidateQueries({ queryKey: ["admin-reviews"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (vars) => ({ action: vars.isPublic ? "show_review" : "hide_review", targetTable: "reviews", targetId: vars.reviewId }),
+    {
+      onSuccess: () => { toast.success("Visibility updated"); qc.invalidateQueries({ queryKey: ["admin-reviews"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
 
 export function useSoftDeleteReview() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (reviewId: string) => {
+  return useAuditedMutation(
+    async (reviewId: string) => {
       const { error } = await supabase.rpc("admin_soft_delete_review", { p_review_id: reviewId });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Review deleted"); qc.invalidateQueries({ queryKey: ["admin-reviews"] }); },
-    onError: (err: Error) => toast.error(err.message),
-  });
+    (reviewId) => ({ action: "delete_review", targetTable: "reviews", targetId: reviewId }),
+    {
+      onSuccess: () => { toast.success("Review deleted"); qc.invalidateQueries({ queryKey: ["admin-reviews"] }); },
+      onError: (err: Error) => toast.error(err.message),
+    }
+  );
 }
