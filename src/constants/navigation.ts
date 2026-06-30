@@ -19,6 +19,7 @@ import {
   Headphones,
   BarChart3,
   ScrollText,
+  ListTree,
   Wrench,
   HelpCircle,
   UsersRound,
@@ -96,6 +97,7 @@ export const navigation: NavGroup[] = [
     label: "Intelligence",
     items: [
       { label: "Reports & Analytics", path: "/reports", icon: BarChart3 },
+      { label: "App Logs", path: "/app-logs", icon: ListTree },
       { label: "Audit Log", path: "/audit-log", icon: ScrollText, roles: ["super_admin", "admin"] },
     ],
   },

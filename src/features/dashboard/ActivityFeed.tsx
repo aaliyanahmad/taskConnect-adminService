@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 import type { ActivityEvent } from "./useDashboardData";
 
 interface Props {
@@ -29,7 +31,12 @@ const EVENT_CONFIG: Record<string, { icon: LucideIcon; color: string; label: str
 export function ActivityFeed({ data, loading }: Props) {
   return (
     <div className="rounded-xl border bg-card p-4">
-      <h3 className="font-semibold mb-4">Recent Activity</h3>
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="font-semibold">Recent Activity</h3>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/app-logs">View all</Link>
+        </Button>
+      </div>
       <ScrollArea className="h-[400px]">
         {loading ? (
           <div className="space-y-3">

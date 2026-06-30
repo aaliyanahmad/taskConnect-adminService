@@ -34,6 +34,7 @@ import { ReferralsPage } from "@/features/referrals/ReferralsPage";
 import { SupportPage } from "@/features/support/SupportPage";
 import { ReportsPage } from "@/features/reports/ReportsPage";
 import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
+import { AppLogsPage } from "@/features/app-logs/AppLogsPage";
 import { AppConfigPage } from "@/features/settings/AppConfigPage";
 import { FAQsPage } from "@/features/settings/FAQsPage";
 import { AdminTeamPage } from "@/features/settings/AdminTeamPage";
@@ -89,6 +90,7 @@ export default function App() {
 
                   {/* Intelligence */}
                   <Route path="reports" element={<ReportsPage />} />
+                  <Route path="app-logs" element={<AppLogsPage />} />
                   <Route element={<RoleGuard allowed={["super_admin", "admin"]} />}>
                     <Route path="audit-log" element={<AuditLogPage />} />
                   </Route>
