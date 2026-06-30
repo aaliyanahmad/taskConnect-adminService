@@ -12,7 +12,9 @@ import { usePaymentMethods, type PaymentMethodRow } from "./useFinance";
 export function PaymentMethodsPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const { data, isLoading, error } = usePaymentMethods(search);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const { data, isLoading, error } = usePaymentMethods(search, page, pageSize);
   const totalCount = data?.[0]?.total_count ?? 0;
 
   const columns = useMemo<ColumnDef<PaymentMethodRow, unknown>[]>(() => [
@@ -40,10 +42,12 @@ export function PaymentMethodsPage() {
 
       <div className="relative max-w-sm">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Search user or method..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+        <Input placeholder="Search user or method..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} className="pl-8" />
       </div>
 
-      <DataTable columns={columns} data={data ?? []} loading={isLoading} error={error?.message} />
+      <DataTable columns={columns} data={data ?? []} loading={isLoading} error={error?.message} pageSize={pageSize}
+        serverPagination={{ pageIndex: page, pageSize, totalCount, onPageChange: setPage,
+          onPageSizeChange: (size) => { setPageSize(size); setPage(0); } }} />
     </div>
   );
 }

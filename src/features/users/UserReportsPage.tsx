@@ -21,10 +21,16 @@ export function UserReportsPage() {
   const [blocksSearch, setBlocksSearch] = useState("");
   const [reportsSearch, setReportsSearch] = useState("");
   const [reportsStatus, setReportsStatus] = useState("");
+  const [blocksPage, setBlocksPage] = useState(0);
+  const [blocksPageSize, setBlocksPageSize] = useState(20);
+  const [reportsPage, setReportsPage] = useState(0);
+  const [reportsPageSize, setReportsPageSize] = useState(20);
   const navigate = useNavigate();
 
-  const blocks = useBlockedUsers(blocksSearch);
-  const reports = useTaskReports(reportsStatus, reportsSearch);
+  const blocks = useBlockedUsers(blocksSearch, blocksPage, blocksPageSize);
+  const reports = useTaskReports(reportsStatus, reportsSearch, reportsPage, reportsPageSize);
+  const blocksTotal = blocks.data?.[0]?.total_count ?? 0;
+  const reportsTotal = reports.data?.[0]?.total_count ?? 0;
   const updateReport = useUpdateTaskReport();
 
   const blockedColumns = useMemo<ColumnDef<BlockedUserRow, unknown>[]>(() => [
@@ -105,24 +111,28 @@ export function UserReportsPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search task, reporter, reason..." value={reportsSearch} onChange={(e) => setReportsSearch(e.target.value)} className="pl-8" />
+              <Input placeholder="Search task, reporter, reason..." value={reportsSearch} onChange={(e) => { setReportsSearch(e.target.value); setReportsPage(0); }} className="pl-8" />
             </div>
-            <select className="h-9 rounded-md border bg-background px-3 text-sm" value={reportsStatus} onChange={(e) => setReportsStatus(e.target.value)}>
+            <select className="h-9 rounded-md border bg-background px-3 text-sm" value={reportsStatus} onChange={(e) => { setReportsStatus(e.target.value); setReportsPage(0); }}>
               <option value="">All Statuses</option>
               <option value="open">Open</option>
               <option value="reviewed">Reviewed</option>
               <option value="dismissed">Dismissed</option>
             </select>
           </div>
-          <DataTable columns={reportColumns} data={reports.data ?? []} loading={reports.isLoading} error={reports.error?.message} />
+          <DataTable columns={reportColumns} data={reports.data ?? []} loading={reports.isLoading} error={reports.error?.message} pageSize={reportsPageSize}
+            serverPagination={{ pageIndex: reportsPage, pageSize: reportsPageSize, totalCount: reportsTotal, onPageChange: setReportsPage,
+              onPageSizeChange: (size) => { setReportsPageSize(size); setReportsPage(0); } }} />
         </TabsContent>
 
         <TabsContent value="blocks" className="space-y-3 mt-3">
           <div className="relative max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search users..." value={blocksSearch} onChange={(e) => setBlocksSearch(e.target.value)} className="pl-8" />
+            <Input placeholder="Search users..." value={blocksSearch} onChange={(e) => { setBlocksSearch(e.target.value); setBlocksPage(0); }} className="pl-8" />
           </div>
-          <DataTable columns={blockedColumns} data={blocks.data ?? []} loading={blocks.isLoading} error={blocks.error?.message} />
+          <DataTable columns={blockedColumns} data={blocks.data ?? []} loading={blocks.isLoading} error={blocks.error?.message} pageSize={blocksPageSize}
+            serverPagination={{ pageIndex: blocksPage, pageSize: blocksPageSize, totalCount: blocksTotal, onPageChange: setBlocksPage,
+              onPageSizeChange: (size) => { setBlocksPageSize(size); setBlocksPage(0); } }} />
         </TabsContent>
       </Tabs>
     </div>

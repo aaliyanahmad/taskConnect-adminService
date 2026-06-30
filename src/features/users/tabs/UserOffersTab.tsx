@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { type ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/DataTable";
@@ -7,7 +7,10 @@ import { formatCurrency } from "@/lib/utils";
 import { useUserOffers, type UserOfferRow } from "../useUsers";
 
 export function UserOffersTab({ userId }: { userId: string }) {
-  const { data, isLoading, error } = useUserOffers(userId);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const { data, isLoading, error } = useUserOffers(userId, page, pageSize);
+  const totalCount = data?.[0]?.total_count ?? 0;
 
   const columns = useMemo<ColumnDef<UserOfferRow, unknown>[]>(() => [
     { accessorKey: "task_title", header: "Task", cell: ({ getValue }) => <span className="font-medium text-sm max-w-[200px] truncate block">{getValue() as string}</span> },
@@ -20,7 +23,9 @@ export function UserOffersTab({ userId }: { userId: string }) {
 
   return (
     <div className="pt-2">
-      <DataTable columns={columns} data={data ?? []} loading={isLoading} error={error?.message} searchKey="task_title" searchPlaceholder="Search offers..." />
+      <DataTable columns={columns} data={data ?? []} loading={isLoading} error={error?.message} pageSize={pageSize}
+        serverPagination={{ pageIndex: page, pageSize, totalCount, onPageChange: setPage,
+          onPageSizeChange: (size) => { setPageSize(size); setPage(0); } }} />
     </div>
   );
 }

@@ -24,18 +24,19 @@ export const EMPTY_FORM: PromoForm = {
   is_active: true, starts_at: "", expires_at: "",
 };
 
-export function usePromotions(search: string, isActive: string) {
+export function usePromotions(search: string, isActive: string, page: number, pageSize: number) {
   return useQuery({
-    queryKey: ["admin-promotions", search, isActive],
+    queryKey: ["admin-promotions", search, isActive, page, pageSize],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_admin_promotions", {
         p_search: search || null,
         p_is_active: isActive === "" ? null : isActive === "true",
-        p_limit: 50, p_offset: 0,
+        p_limit: pageSize, p_offset: page * pageSize,
       });
       if (error) throw error;
       return (data as PromotionRow[]) ?? [];
     },
+    placeholderData: (previous) => previous,
   });
 }
 

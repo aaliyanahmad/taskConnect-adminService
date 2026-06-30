@@ -176,15 +176,16 @@ export interface PaymentMethodRow {
   created_at: string; total_count: number;
 }
 
-export function usePaymentMethods(search: string) {
+export function usePaymentMethods(search: string, page: number, pageSize: number) {
   return useQuery({
-    queryKey: ["admin-payment-methods", search],
+    queryKey: ["admin-payment-methods", search, page, pageSize],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_admin_payment_methods", {
-        p_search: search || null, p_limit: 50, p_offset: 0,
+        p_search: search || null, p_limit: pageSize, p_offset: page * pageSize,
       });
       if (error) throw error;
       return (data as PaymentMethodRow[]) ?? [];
     },
+    placeholderData: (previous) => previous,
   });
 }

@@ -127,45 +127,48 @@ export function useUserDetail(userId: string | undefined) {
   });
 }
 
-export function useUserTasks(userId: string | undefined) {
+export function useUserTasks(userId: string | undefined, page = 0, pageSize = 20) {
   return useQuery({
-    queryKey: ["admin-user-tasks", userId],
+    queryKey: ["admin-user-tasks", userId, page, pageSize],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_admin_user_tasks", {
-        p_user_id: userId!, p_limit: 100, p_offset: 0,
+        p_user_id: userId!, p_limit: pageSize, p_offset: page * pageSize,
       });
       if (error) throw error;
       return (data as UserTaskRow[]) ?? [];
     },
     enabled: !!userId,
+    placeholderData: (previous) => previous,
   });
 }
 
-export function useUserOffers(userId: string | undefined) {
+export function useUserOffers(userId: string | undefined, page = 0, pageSize = 20) {
   return useQuery({
-    queryKey: ["admin-user-offers", userId],
+    queryKey: ["admin-user-offers", userId, page, pageSize],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_admin_user_offers", {
-        p_user_id: userId!, p_limit: 100, p_offset: 0,
+        p_user_id: userId!, p_limit: pageSize, p_offset: page * pageSize,
       });
       if (error) throw error;
       return (data as UserOfferRow[]) ?? [];
     },
     enabled: !!userId,
+    placeholderData: (previous) => previous,
   });
 }
 
-export function useUserTransactions(userId: string | undefined) {
+export function useUserTransactions(userId: string | undefined, page = 0, pageSize = 20) {
   return useQuery({
-    queryKey: ["admin-user-transactions", userId],
+    queryKey: ["admin-user-transactions", userId, page, pageSize],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_admin_user_transactions", {
-        p_user_id: userId!, p_limit: 100, p_offset: 0,
+        p_user_id: userId!, p_limit: pageSize, p_offset: page * pageSize,
       });
       if (error) throw error;
       return (data as UserTransactionRow[]) ?? [];
     },
     enabled: !!userId,
+    placeholderData: (previous) => previous,
   });
 }
 

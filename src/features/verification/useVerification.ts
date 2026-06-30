@@ -21,6 +21,8 @@ export interface KycSubmission {
   total_count: number;
 }
 
+export type VerificationStatus = "unverified" | "pending" | "approved" | "rejected";
+
 export function useVerificationQueue(status: string, search: string) {
   return useQuery({
     queryKey: ["verification-queue", status, search],
@@ -72,5 +74,36 @@ export function useRejectKyc() {
       },
       onError: (err: Error) => toast.error(err.message),
     }
+  );
+}
+
+export function useUpdateVerificationStatus() {
+  const qc = useQueryClient();
+  return useAuditedMutation(
+    async ({ userId, status, reason }: { userId: string; status: VerificationStatus; reason?: string }) => {
+      const { error } = await supabase.rpc("admin_update_verification_status", {
+        p_user_id: userId,
+        p_status: status,
+        p_reason: reason?.trim() || null,
+      });
+      if (error) throw error;
+    },
+    (vars) => ({
+      action: "update_verification_status",
+      targetTable: "profiles",
+      targetId: vars.userId,
+      notes: vars.reason,
+    }),
+    {
+      auditHandledByServer: true,
+      onSuccess: () => {
+        toast.success("Verification status updated");
+        qc.invalidateQueries({ queryKey: ["verification-queue"] });
+        qc.invalidateQueries({ queryKey: ["admin-users"] });
+        qc.invalidateQueries({ queryKey: ["admin-user-detail"] });
+        qc.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      },
+      onError: (err: Error) => toast.error(err.message),
+    },
   );
 }

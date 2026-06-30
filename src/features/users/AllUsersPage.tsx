@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/utils";
 import { useUsersList, type UserRow, type UsersFilters } from "./useUsers";
 import { Search, Star, Circle } from "lucide-react";
+import { VerificationStatusControl } from "@/features/verification/VerificationStatusControl";
 
 export function AllUsersPage() {
   const navigate = useNavigate();
@@ -46,7 +47,18 @@ export function AllUsersPage() {
     },
     { accessorKey: "phone", header: "Phone", cell: ({ getValue }) => <span className="text-sm">{(getValue() as string) || "—"}</span> },
     { accessorKey: "role", header: "Role", cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
-    { accessorKey: "v_status", header: "KYC", cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
+    {
+      accessorKey: "v_status",
+      header: "KYC",
+      enableSorting: false,
+      cell: ({ row }) => (
+        <VerificationStatusControl
+          userId={row.original.id}
+          currentStatus={row.original.v_status}
+          compact
+        />
+      ),
+    },
     { accessorKey: "account_status", header: "Status", cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
     {
       accessorKey: "avg_rating", header: "Rating",
@@ -122,6 +134,13 @@ export function AllUsersPage() {
         error={error?.message}
         pageSize={filters.pageSize}
         onRowClick={(row) => navigate(`/users/${row.id}`)}
+        serverPagination={{
+          pageIndex: filters.page,
+          pageSize: filters.pageSize,
+          totalCount,
+          onPageChange: (page) => setFilters((f) => ({ ...f, page })),
+          onPageSizeChange: (pageSize) => setFilters((f) => ({ ...f, page: 0, pageSize })),
+        }}
       />
     </div>
   );

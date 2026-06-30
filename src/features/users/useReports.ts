@@ -29,34 +29,36 @@ export interface TaskReportRow {
   total_count: number;
 }
 
-export function useBlockedUsers(search: string) {
+export function useBlockedUsers(search: string, page: number, pageSize: number) {
   return useQuery({
-    queryKey: ["blocked-users", search],
+    queryKey: ["blocked-users", search, page, pageSize],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_blocked_users_list", {
         p_search: search || null,
-        p_limit: 100,
-        p_offset: 0,
+        p_limit: pageSize,
+        p_offset: page * pageSize,
       });
       if (error) throw error;
       return (data as BlockedUserRow[]) ?? [];
     },
+    placeholderData: (previous) => previous,
   });
 }
 
-export function useTaskReports(status: string, search: string) {
+export function useTaskReports(status: string, search: string, page: number, pageSize: number) {
   return useQuery({
-    queryKey: ["task-reports", status, search],
+    queryKey: ["task-reports", status, search, page, pageSize],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_task_reports_list", {
         p_status: status || null,
         p_search: search || null,
-        p_limit: 100,
-        p_offset: 0,
+        p_limit: pageSize,
+        p_offset: page * pageSize,
       });
       if (error) throw error;
       return (data as TaskReportRow[]) ?? [];
     },
+    placeholderData: (previous) => previous,
   });
 }
 

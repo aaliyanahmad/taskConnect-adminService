@@ -34,7 +34,9 @@ function BannerPreview({ form }: { form: PromoForm }) {
 export function PromotionsPage() {
   const [search, setSearch] = useState("");
   const [isActive, setIsActive] = useState("");
-  const { data, isLoading, error } = usePromotions(search, isActive);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const { data, isLoading, error } = usePromotions(search, isActive, page, pageSize);
   const upsert = useUpsertPromotion();
 
   const [formOpen, setFormOpen] = useState(false);
@@ -104,14 +106,16 @@ export function PromotionsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search title or tag..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+          <Input placeholder="Search title or tag..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} className="pl-8" />
         </div>
-        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={isActive} onChange={(e) => setIsActive(e.target.value)}>
+        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={isActive} onChange={(e) => { setIsActive(e.target.value); setPage(0); }}>
           <option value="">All</option><option value="true">Active</option><option value="false">Inactive</option>
         </select>
       </div>
 
-      <DataTable columns={columns} data={data ?? []} loading={isLoading} error={error?.message} />
+      <DataTable columns={columns} data={data ?? []} loading={isLoading} error={error?.message} pageSize={pageSize}
+        serverPagination={{ pageIndex: page, pageSize, totalCount, onPageChange: setPage,
+          onPageSizeChange: (size) => { setPageSize(size); setPage(0); } }} />
 
       {/* Create/Edit Dialog with Live Preview */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>

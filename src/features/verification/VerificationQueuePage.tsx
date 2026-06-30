@@ -23,6 +23,7 @@ import {
   useRejectKyc,
   type KycSubmission,
 } from "./useVerification";
+import { VerificationStatusControl } from "./VerificationStatusControl";
 
 function safeDateStr(dateStr: string | null | undefined, fmt: string): string {
   if (!dateStr) return "—";
@@ -42,9 +43,10 @@ interface SubmissionDetailProps {
   onReject: () => void;
   rejectPending: boolean;
   onZoom: (url: string) => void;
+  onStatusUpdated: (status: string) => void;
 }
 
-function SubmissionDetail({ selected, tab, onApprove, approvePending, onReject, rejectPending, onZoom }: SubmissionDetailProps) {
+function SubmissionDetail({ selected, tab, onApprove, approvePending, onReject, rejectPending, onZoom, onStatusUpdated }: SubmissionDetailProps) {
   const hasDocuments = !!(selected.cnic_number || selected.cnic_front_url || selected.cnic_back_url || selected.face_selfie_url);
   const expired = isExpired(selected.expiry_date);
 
@@ -56,7 +58,14 @@ function SubmissionDetail({ selected, tab, onApprove, approvePending, onReject, 
           <h3 className="text-lg font-bold">{selected.full_name_cnic || selected.full_name || "Unknown"}</h3>
           {selected.cnic_number && <p className="text-sm text-muted-foreground font-mono">{selected.cnic_number}</p>}
         </div>
-        <StatusBadge status={selected.v_status} />
+        <div className="flex items-center gap-2">
+          <StatusBadge status={selected.v_status} />
+          <VerificationStatusControl
+            userId={selected.user_id}
+            currentStatus={selected.v_status}
+            onUpdated={onStatusUpdated}
+          />
+        </div>
       </div>
 
       {/* Flags */}
@@ -142,7 +151,7 @@ function SubmissionDetail({ selected, tab, onApprove, approvePending, onReject, 
 }
 
 export function VerificationQueuePage() {
-  const [tab, setTab] = useState("pending");
+  const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<KycSubmission | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -241,6 +250,7 @@ export function VerificationQueuePage() {
               onReject={() => setRejectOpen(true)}
               rejectPending={rejectMutation.isPending}
               onZoom={setZoomUrl}
+              onStatusUpdated={(status) => setSelected((current) => current ? { ...current, v_status: status } : null)}
             />
 
           ) : (
